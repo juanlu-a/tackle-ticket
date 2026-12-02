@@ -1,0 +1,67 @@
+# `.claude/tackle-ticket.json`
+
+Written by `tackle-setup`, read by `tackle-ticket` and `tackle-review`. `tackle-review` works
+without it, using the defaults marked below.
+
+## Example (Jira via acli)
+
+```json
+{
+  "ticketProvider": "jira",
+  "ticketViewCmd": "acli jira workitem view {KEY}",
+  "ticketSearchCmd": "acli jira workitem search --jql \"{QUERY}\"",
+  "baseBranch": "main",
+  "branchNaming": "{KEY}-{slug}",
+  "quickfixNaming": "quickfix-{slug}",
+  "worktreeDir": "../{repo}-worktrees",
+  "testCmds": ["pnpm test"],
+  "lintCmd": "pnpm lint",
+  "typecheckCmd": "pnpm tsc",
+  "prTitleFormat": "[{KEY}] {summary}",
+  "prBase": "main",
+  "commitConvention": "conventional-no-scope",
+  "coAuthorLine": "Co-Authored-By: Claude <noreply@anthropic.com>",
+  "prFooter": "🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+  "conventionsDoc": "CLAUDE.md",
+  "reviewModels": ["opus", "sonnet", "haiku"],
+  "useCodex": true,
+  "codexCmd": "codex",
+  "reviewLoopCap": 4
+}
+```
+
+## Ticket commands per provider
+
+| Provider | `ticketViewCmd` | `ticketSearchCmd` |
+|---|---|---|
+| Jira, [acli](https://developer.atlassian.com/cloud/acli/) | `acli jira workitem view {KEY}` | `acli jira workitem search --jql "{QUERY}"` |
+| Jira, [jira-cli](https://github.com/ankitpokhrel/jira-cli) | `jira issue view {KEY} --plain --comments 5` | `jira issue list --plain -q "{QUERY}"` |
+| GitHub Issues | `gh issue view {KEY} --comments` | `gh issue list --search "{QUERY}"` |
+
+## Keys
+
+| Key | Default | Meaning |
+|---|---|---|
+| `ticketProvider` | detected | `jira` or `github`. |
+| `ticketViewCmd` | per provider | Fetches one ticket. `{KEY}` is the ticket key. |
+| `ticketSearchCmd` | per provider | Finds a ticket from a description. `{QUERY}` is the search. |
+| `baseBranch` | repo default | Branch to start from and diff against. |
+| `branchNaming` | `{KEY}-{slug}` | New branch name. `{slug}` is a short kebab-case summary. |
+| `quickfixNaming` | `quickfix-{slug}` | Branch name when there is no ticket. |
+| `worktreeDir` | `../{repo}-worktrees` | Parent folder for worktrees, when the user opts in. |
+| `testCmds` | detected | Commands run before the PR. A list. |
+| `lintCmd` | detected | Run after the review loop. |
+| `typecheckCmd` | detected | Run after the review loop. |
+| `prTitleFormat` | `[{KEY}] {summary}` | PR title. |
+| `prBase` | `baseBranch` | PR target branch. |
+| `commitConvention` | detected | For example `conventional`, `conventional-no-scope`, `free`. |
+| `coAuthorLine` | none | Appended to every commit message. |
+| `prFooter` | none | Appended to every PR body. |
+| `conventionsDoc` | `CLAUDE.md` | Where reviewers' convention excerpts come from. |
+| `reviewModels` | `["opus","sonnet","haiku"]` | One reviewer subagent per model, each round. |
+| `useCodex` | `true` | Add the Codex CLI as a reviewer. |
+| `codexCmd` | `codex` | Binary or full command for Codex, such as `npx -y @openai/codex@0.162.1`. Substituted as-is, so quote a path with spaces. |
+| `reviewLoopCap` | `4` | Maximum review rounds before reporting what remains. |
+
+Placeholders `{KEY}`, `{QUERY}`, `{slug}`, `{summary}` and `{repo}` are filled in at run time.
+Older configs may have a `terseMode` key. It is ignored: terse output is always on for reviews.
