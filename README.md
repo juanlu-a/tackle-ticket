@@ -1,28 +1,54 @@
 # tackle-ticket
 
-**Ticket in, reviewed PR out.** Three agent skills that take a ticket from its key to a pull request,
-with a review loop where several models check the code and the agent fixes what they find until
-they agree it's clean.
+**Ticket in, reviewed PR out.** Three agent skills that take a ticket from its key to a pull request
+in two phases: first the agent iterates until the solution is the best it can make, then several
+models review the open PR and the agent fixes what they find until they agree it's clean.
 
 ```mermaid
 flowchart LR
-  A[Fetch ticket] --> B[Plan + ask]
-  B --> C[Branch<br/>or worktree]
-  C --> D[Code + tests]
-  D --> E{{Review loop}}
-  E --> F[Lint + typecheck]
-  F --> G[Open PR]
-  G --> H[Manual-QA<br/>checklist]
+  subgraph R1 [Phase 1 · build]
+    A[Fetch ticket<br/>or description] --> B[Plan + ask]
+    B --> C[Branch<br/>or worktree]
+    C --> D[Code + tests]
+    D --> E[Checks +<br/>self-critique]
+    E -- can improve --> D
+    E -- best it can be --> F[Create ticket<br/>if missing]
+    F --> G[Open PR]
+  end
+  subgraph R2 [Phase 2 · review]
+    H{{Multi-model<br/>review loop}} --> I[Push fixes +<br/>PR comment]
+    I --> J[Manual-QA<br/>checklist]
+  end
+  G --> H
 ```
 
 | Skill | What it does |
 |---|---|
-| [`tackle-ticket`](skills/tackle-ticket/SKILL.md) | The whole flow above, from a Jira key, a GitHub issue or a description. |
-| [`tackle-review`](skills/tackle-review/SKILL.md) | Just the review loop, on any diff: your branch, uncommitted work, or someone else's PR. No ticket system or config needed. |
+| [`tackle-ticket`](skills/tackle-ticket/SKILL.md) | Both phases above, from a Jira key, a GitHub issue, or just a description (it creates the ticket at the end). |
+| [`tackle-review`](skills/tackle-review/SKILL.md) | Phase 2 on its own, on any diff: your branch, uncommitted work, your PR, or someone else's (report-only). No ticket system or config needed. |
 | [`tackle-setup`](skills/tackle-setup/SKILL.md) | Detects a repo's conventions once and writes `.claude/tackle-ticket.json`. |
 
 Built and used daily on a production monorepo (NestJS, Next.js, Expo) since September 2026. Every PR
 there goes through `tackle-review` before it opens.
+
+## Why two phases
+
+**Phase 1 is about getting it right; phase 2 is about getting a second opinion.** Mixing them makes
+both worse: reviewers that look at half-finished code report things the author was about to fix
+anyway, and an author that stops at the first green build ships the first idea rather than the
+best one.
+
+- **Phase 1 iterates as long as it improves.** Each pass runs the tests, lint and typecheck, then
+  the agent reads its own diff as a skeptic: every acceptance criterion proven by code or a test,
+  edge cases, a simpler way, code the repo already has, leftovers from abandoned approaches, scope
+  creep. It stops when a pass changes nothing, or asks you when it is stuck (the same failure three
+  times) or when the best solution drifts from the plan you approved.
+- **The ticket comes from what was built.** Started from a description? The ticket is drafted at the
+  end of phase 1, from the actual change and its acceptance criteria, shown to you, then created,
+  and the branch is renamed to the new key before anything is pushed.
+- **Phase 2 reviews a finished, green PR.** Each review round's fixes land as their own commit, and
+  a summary comment on the PR lists every finding, who raised it and what happened to it. The PR
+  history shows exactly what the review changed.
 
 ## Why a multi-model review loop
 
@@ -53,7 +79,7 @@ flowchart TD
   re-reviewed.
 - **Agreement is a signal.** A finding three reviewers raised is shown as `(3/4)`; a split verdict is
   shown as a split, never resolved silently.
-- **It stops.** A round with no critical or major findings ends the loop; the cap (default 4) ends
+- **It stops.** A review round with no critical or major findings ends the loop; the cap (default 4) ends
   it otherwise, listing what's left instead of pretending it's clean.
 - **Failures are loud.** If Codex errors or times out, it is dropped for the rest of the loop and the
   report says so. A round is never called clean without saying which reviewers ran.
@@ -73,6 +99,10 @@ Fixed critical + major + minor. Round 2 on refund.ts, RefundModal.tsx: NO FINDIN
 
 - **Plans before it codes.** It reads the ticket and acceptance criteria, proposes a plan, asks about
   unknowns, and writes nothing until you approve.
+- **No ticket? No problem.** Start from a sentence; the ticket is created from the finished work,
+  after you OK the draft.
+- **A PR that explains its review.** Phase 2 pushes one commit per review round and comments a
+  findings table on the PR.
 - **Config per repo, generic skills.** `tackle-setup` detects the ticket system (Jira via `acli` or
   `jira-cli`, or GitHub Issues), base branch, branch naming, test/lint/typecheck commands and
   commit/PR conventions, and shows them to you before writing anything.

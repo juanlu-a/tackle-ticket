@@ -1,8 +1,8 @@
 ---
 name: tackle-ticket
-description: Takes a ticket from key to pull request in one run. Fetches the ticket (Jira or GitHub Issues), plans and asks before coding, branches (optionally in a git worktree), implements with tests, runs the tackle-review multi-model review loop until clean, lints, opens the PR, and ends with a short manual-QA checklist. Use when asked to tackle, take, pick up or implement a ticket or issue end to end ("tackle PROJ-123", "take issue #45 to a PR").
+description: Takes a ticket from key to reviewed pull request in two phases. Phase 1 builds - fetch the ticket (Jira or GitHub Issues), plan and ask, branch, then iterate code, tests and self-critique until it is the best solution it can find, create the ticket if there was none, and open the PR. Phase 2 reviews - run the tackle-review multi-model loop on the open PR, push the fixes, comment a summary, and end with a manual-QA checklist. Use when asked to tackle, take, pick up or implement a ticket or issue end to end ("tackle PROJ-123", "take issue #45 to a PR"), or to build something from a description that has no ticket yet.
 license: MIT
-compatibility: Claude Code. Install together with tackle-review (the review step) and tackle-setup (per-repo config). Needs git, gh, and a ticket CLI (acli or jira for Jira, gh for GitHub Issues). Codex CLI optional.
+compatibility: Claude Code. Install together with tackle-review (phase 2) and tackle-setup (per-repo config). Needs git, gh, and a ticket CLI (acli or jira for Jira, gh for GitHub Issues). Codex CLI optional.
 metadata:
   maintainer: "@juanlu-a"
   status: experimental
@@ -10,31 +10,39 @@ metadata:
 
 # Tackle ticket
 
-Take one ticket from start to PR:
+Take one piece of work from ticket (or description) to a reviewed PR, in two phases:
 
-**fetch → plan and ask → branch → code + tests → multi-model review loop → lint → PR → manual-QA
-checklist.**
+- **Phase 1, build:** understand → plan and ask → branch → iterate code, checks and self-critique
+  until the solution is the best you can make it → create the ticket if missing → open the PR.
+- **Phase 2, review:** multi-model review loop on the open PR → push fixes → comment a summary →
+  manual-QA checklist.
+
+Phase 1 is about getting the solution right. Phase 2 is independent eyes on the result. Keeping
+them apart means the reviewers see a finished, green PR instead of a moving target, and the PR
+history shows what the review changed.
 
 ## Config
 
 Load `.claude/tackle-ticket.json`. If it does not exist, tell the user to run `tackle-setup` first,
 and offer to detect the conventions for this one run as a fallback. `{KEY}`, `{slug}`,
-`{summary}` and `{QUERY}` below are filled into that config's templates.
+`{summary}`, `{QUERY}` and `{PROJECT}` below are filled into that config's templates.
 
-Follow these steps in order.
+# Phase 1: build
 
-## 1. Understand the ticket
+## 1. Understand the work
 
 - A ticket key → fetch it with `ticketViewCmd`. Read the description and acceptance criteria before
   planning.
-- A description → find the ticket with `ticketSearchCmd`. Confirm the match with the user if it is
-  ambiguous. If there is no ticket at all, use the description as the intent and `quickfixNaming`
-  for the branch.
+- A description → look for an existing ticket with `ticketSearchCmd`, and confirm the match with the
+  user if it is ambiguous. **If there is none, continue without one.** The description is the
+  intent, and step 6 creates the ticket once the work is done.
 - If the ticket CLI fails on auth, stop and tell the user how to log in. Don't work around it.
 
 ## 2. Plan and ask before coding
 
 - Write a short plan and get the user's approval (plan mode, where the agent has one).
+- Without a ticket, the plan also states the acceptance criteria you will hold yourself to. They
+  become the ticket's acceptance criteria in step 6.
 - Ask up front about unknowns, edge cases, scope and design choices. Don't guess on anything that
   changes what gets built.
 - Write no code until the plan is approved.
@@ -45,11 +53,14 @@ Right after approval, **ask whether to work in a git worktree**, so several tick
 parallel without stashing. One question, two options: worktree, or plain branch in the current
 checkout. Recommend the worktree when the working tree has uncommitted changes.
 
+The branch name is `branchNaming`. Without a ticket yet, use `quickfixNaming` for now: step 6
+renames it once the ticket exists, which is free because nothing has been pushed.
+
 **Worktree:**
 
 ```bash
 git fetch origin
-git worktree add -b <branchNaming> <worktreeDir>/<branchNaming> origin/<baseBranch>
+git worktree add -b <branch> <worktreeDir>/<branch> origin/<baseBranch>
 ```
 
 Run every later step from that path, and tell the user where it is. Install dependencies there if
@@ -60,46 +71,89 @@ mention `git worktree remove <path>` for after the merge.
 
 ```bash
 git checkout <baseBranch> && git pull
-git checkout -b <branchNaming>
+git checkout -b <branch>
 ```
 
 Respect any branching exception in the repo's conventions doc.
 
-## 4. Implement with tests
+## 4. Build loop: iterate until it is the best solution
 
-Implement the change. Add tests for the behavior, beyond the happy path, with the repo's test
-framework. Follow the conventions doc.
+Implement, then iterate. Each iteration:
 
-## 5. Review loop
+1. **Code and tests.** Implement or refine. Tests cover the behavior beyond the happy path, with the
+   repo's test framework, following the conventions doc.
+2. **Checks.** Run `testCmds`, `lintCmd` and `typecheckCmd`. Fix what fails before anything else.
+3. **Self-critique.** With the checks green, read your own full diff (`git diff <baseBranch>`) as a
+   skeptical reviewer would, against:
+   - **Acceptance criteria:** every item met, with the code or test that proves it.
+   - **Edge cases:** empty, null, concurrent, permissions, the error path, the ones the ticket names.
+   - **Simplicity:** is there a smaller or clearer way? Code that duplicates something the repo
+     already has? Leftovers from an approach you abandoned?
+   - **Fit:** does it follow the conventions and the patterns of the code around it?
+   - **Scope:** nothing the ticket didn't ask for.
+4. **Decide.** If the critique found something worth changing, change it and iterate again. If it
+   found nothing, phase 1 is done.
 
-Run the **tackle-review** skill on `git diff <baseBranch>...HEAD`, passing the ticket key, summary
-and acceptance criteria as the intent. It fans out the reviewers, fixes critical and major findings,
-and re-reviews until a round is clean or the cap is hit. When it hands back, continue here.
+There is no fixed number of iterations: stop when an iteration improves nothing. Two guards:
 
-## 6. Tests, lint, typecheck
+- **Stuck:** if the same check fails three iterations in a row, or a fix keeps undoing an earlier
+  one, stop and show the user what is going on. Don't thrash.
+- **Plan drift:** if the best solution turns out to differ from the approved plan in a way the user
+  would care about, ask before switching.
 
-Run `testCmds`, `lintCmd` and `typecheckCmd`. Fix anything they flag before opening the PR.
+Give the user one line per iteration (what changed, check status), not a narrative.
+
+## 5. Commit
+
+Commit with the repo's convention (`commitConvention`), ending the message with `coAuthorLine`.
+Several logical commits are fine; don't commit failing checks.
+
+## 6. Create the ticket if there was none
+
+Skip this step when the work started from an existing ticket. If `ticketCreateCmd` is not
+configured, skip it too: say so, keep the `quickfixNaming` branch, and put the would-be ticket text
+in the PR body instead.
+
+1. Draft the ticket from what was **actually built**, not the original request: a summary, a short
+   description of the problem and the change, and the acceptance criteria from the plan, updated to
+   match the result.
+2. **Show the draft to the user and wait for an OK.** Creating a ticket is visible to the team.
+3. Create it with `ticketCreateCmd` (pass a long description through a file, not inline quoting),
+   and read the new key from the output.
+4. Rename the branch to `branchNaming` with the new key: `git branch -m <new-name>`. In a worktree,
+   the folder keeps its old name; say so.
+5. Mention the key in the commit messages only if the repo's convention requires it there, by
+   amending (`git commit --amend`), since nothing is pushed yet.
 
 ## 7. Open the PR
 
-Commit with the repo's convention (`commitConvention`), ending the message with `coAuthorLine`.
-Then:
-
 ```bash
-gh pr create --base <prBase> --title "<prTitleFormat>" --body "<summary, test notes><prFooter>"
+git push -u origin <branch>
+gh pr create --base <prBase> --title "<prTitleFormat>" --body "<summary, how it was tested><prFooter>"
 ```
 
-Print the **PR URL** prominently. If the review cap was hit, list the remaining findings in the PR
-body.
+Print the **PR URL** on its own line. Phase 1 is done.
 
-## 8. Manual-QA checklist
+# Phase 2: review
 
-Give the user a short list of what a human still needs to click through. Automated tests cover the
-rest.
+## 8. Multi-model review on the open PR
+
+Run the **tackle-review** skill in **PR mode** on the PR just opened, passing the ticket key,
+summary and acceptance criteria as the intent. It fans out the reviewers, fixes critical and major
+findings, re-reviews until a round is clean or the cap is hit, then pushes one commit per review
+round to the PR and posts a summary comment.
+
+If the review changes behavior, re-run `testCmds`, `lintCmd` and `typecheckCmd` before its final
+push. It does this as part of its own steps.
+
+## 9. Manual-QA checklist
+
+Print the PR URL again, then give the user a short list of what a human still needs to click
+through. Automated tests cover the rest.
 
 Format: how to run the app (commands, the exact route or URL, and the worktree path if one was
 used), then a numbered list. Each item is one action and one expected result, drawn from the
-acceptance criteria and the actual diff.
+acceptance criteria and the final diff, including what phase 2 changed.
 
 - 3 to 8 items. If the diff warrants more, pick the 8 highest-risk ones.
 - Only what needs human eyes: UI, flows across screens, real data, roles, translations, anything a
@@ -121,7 +175,8 @@ Run: pnpm dev  (from ../shop-worktrees/SHOP-512-saved-carts) → http://localhos
 
 - "tackle SHOP-512"
 - "Take GitHub issue #45 to a PR."
-- "Tackle the ticket about saved carts not surviving logout."
+- "Tackle this: saved carts should survive logout. There's no ticket yet."
 
-A good run ends with a PR that has passed a clean review round, lint and typecheck, its URL printed
-on its own line, and a QA checklist the user can finish in a few minutes.
+A good run ends with a ticket, a PR that went green in phase 1 and through a clean review round in
+phase 2, a summary comment on the PR saying what the reviewers found and fixed, the PR URL on its
+own line, and a QA checklist the user can finish in a few minutes.

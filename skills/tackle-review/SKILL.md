@@ -1,6 +1,6 @@
 ---
 name: tackle-review
-description: Multi-model code review loop on the current diff. Fans out read-only reviewers on different models (Opus, Sonnet, Haiku, plus OpenAI Codex when installed), dedupes their findings, fixes the critical and major ones, and re-reviews the touched files until a round comes back clean. Use before opening a PR, to review a branch or someone else's PR, or when asked for a "tackle review", a "multi-model review" or a "review loop". Needs no ticket system. Also the review step of tackle-ticket.
+description: Multi-model code review loop on the current diff or a PR. Fans out read-only reviewers on different models (Opus, Sonnet, Haiku, plus OpenAI Codex when installed), dedupes their findings, fixes the critical and major ones, and re-reviews the touched files until a round comes back clean. On your own PR it can push one commit per round and post a summary comment. Use before or after opening a PR, to review a branch or someone else's PR, or when asked for a "tackle review", a "multi-model review" or a "review loop". Needs no ticket system. Also phase 2 of tackle-ticket.
 license: MIT
 compatibility: Claude Code. The model fan-out needs subagents with a per-call model override. The Codex reviewer is optional and needs the Codex CLI. Needs git; gh for PR targets.
 metadata:
@@ -21,8 +21,8 @@ report. You, the main agent, apply every fix, so there are never conflicting par
 
 Read `.claude/tackle-ticket.json` if it exists (written by the `tackle-setup` skill; keys in
 [its reference](../tackle-setup/references/config.md) when installed together). Use
-`reviewModels`, `reviewLoopCap`, `useCodex`, `codexCmd`, `baseBranch`, `lintCmd` and
-`typecheckCmd`.
+`reviewModels`, `reviewLoopCap`, `useCodex`, `codexCmd`, `baseBranch`, `testCmds`, `lintCmd`,
+`typecheckCmd`, `commitConvention` and `coAuthorLine`.
 
 **Without a config file, do not stop.** Use these defaults: `reviewModels` `["opus", "sonnet",
 "haiku"]`, `reviewLoopCap` 4, `useCodex` true, `codexCmd` `codex`, `baseBranch` the repo's default
@@ -86,20 +86,47 @@ have run. If the cap is hit, list what remains instead of calling it clean.
 **Someone else's PR is report-only.** If the diff came from a PR whose head branch is not checked
 out, fix nothing: report, and offer to post the findings as PR comments.
 
-## 3. Lint and typecheck
+## 3. Checks
 
-Run `lintCmd` and `typecheckCmd` and fix what they flag. If the repo has neither, skip with a note.
+Run `testCmds`, `lintCmd` and `typecheckCmd` and fix what they flag. If the repo has none of them,
+skip with a note.
 
-## 4. Report and stop
+## 4. Finish
 
-Report what was found, what was fixed and what remains, one line each. When the user called this
-skill directly, **do not commit, push, open a PR or merge.** It reviews. When `tackle-ticket` called
-it, hand back to `tackle-ticket`, which opens the PR.
+**Called directly by the user:** report what was found, what was fixed and what remains, one line
+each. **Do not commit, push, open a PR or merge.** It reviews; the user decides what happens next.
+
+**PR mode** (when `tackle-ticket` calls it on the PR it just opened, or the user asks for fixes to
+go to the PR):
+
+1. After each round that changed files, commit those fixes as one commit, following
+   `commitConvention`, for example `fix: address review round 1 findings`, ending with
+   `coAuthorLine`. One commit per round keeps the PR history readable.
+2. After the last round and the checks in step 3, `git push`.
+3. Post one summary comment on the PR with `gh pr comment <n> --body-file <file>`:
+
+   ```markdown
+   ## Multi-model review
+
+   Reviewers: opus, sonnet, haiku, codex · 2 rounds · result: clean
+
+   | Severity | Finding | Raised by | Status |
+   |---|---|---|---|
+   | critical | `api/billing/refund.ts:88` refund can exceed captured amount | 3/4 | fixed in a1b2c3d |
+   | major | `api/billing/refund.ts:41` no test for partial refund | 2/4 | fixed in a1b2c3d |
+   | nit | `api/billing/refund.ts:12` unused import | 1/4 | left as is |
+   ```
+
+   Say which reviewers ran, and if Codex was dropped, why. If the cap was hit, the result line says
+   so and the open findings are listed as `open`. If round 1 was already clean, post a one-line
+   comment saying so.
+4. Hand back to `tackle-ticket` with the commit SHAs and the comment URL.
 
 ## Example prompts
 
 - "Run tackle-review on this branch before I open the PR."
-- "tackle-review #482" (review someone else's PR, report-only)
+- "tackle-review #482" (someone else's PR: report-only)
+- "tackle-review my PR #479 and push the fixes." (PR mode)
 - "Review my uncommitted changes. They should stop the cron from double-sending reminders."
 
 A good round report looks like this:

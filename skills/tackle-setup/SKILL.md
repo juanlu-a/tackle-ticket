@@ -24,7 +24,11 @@ Inspect this repository and write `.claude/tackle-ticket.json`, the config `tack
   - Otherwise, `command -v gh` and a GitHub remote (`git remote -v`) → `github`.
 - **Base branch:** `git symbolic-ref refs/remotes/origin/HEAD`, or whether `staging`, `develop`,
   `main` or `master` exist. A conventions doc that names the PR base wins.
-- **Ticket key prefix:** from recent branch and commit names (for example `SHOP-`).
+- **Ticket key prefix:** from recent branch and commit names (for example `SHOP-`). For Jira it is
+  also `ticketProject`, the project new tickets are created in.
+- **Ticket creation:** the provider's `ticketCreateCmd` from the reference. Ask the user which issue
+  type new tickets should get (Task, Story, Bug) and whether `tackle-ticket` may create tickets at
+  all; if not, leave `ticketCreateCmd` out.
 - **Commands:** `package.json` scripts (or `Makefile`, `pyproject.toml`, `Gemfile`) for test, lint
   and typecheck, and the package manager from the lockfile.
 - **Commit and PR conventions:** conventional commits or not, a co-author line, the PR title format,
