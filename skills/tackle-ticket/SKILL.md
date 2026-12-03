@@ -40,12 +40,30 @@ and offer to detect the conventions for this one run as a fallback. `{KEY}`, `{s
 
 ## 2. Plan and ask before coding
 
-- Write a short plan and get the user's approval (plan mode, where the agent has one).
-- Without a ticket, the plan also states the acceptance criteria you will hold yourself to. They
-  become the ticket's acceptance criteria in step 6.
-- Ask up front about unknowns, edge cases, scope and design choices. Don't guess on anything that
-  changes what gets built.
-- Write no code until the plan is approved.
+**Investigate before planning.** A plan written from the ticket text alone is a guess. Read the
+code the change will touch: the entry point, its callers, the data it reads and writes, the tests
+around it, and any similar feature the repo already has. Find out where the behavior comes from
+today, not just where the fix will go. Questions come out of this reading; a well-written ticket
+still leaves choices that only the code reveals.
+
+**Then write the plan** in these sections, and get the user's approval (plan mode, where the agent
+has one). Be as long as the change needs and no longer: a one-line fix gets one line per section.
+
+1. **Root cause or current behavior:** what the code does today and why, with `file:line`.
+2. **Approach:** the change, file by file. If there was a real alternative, name it and say why
+   you didn't pick it.
+3. **Acceptance criteria:** the ticket's, restated as checkable statements. Without a ticket, these
+   are the ones you will hold yourself to; they become the ticket's in step 6.
+4. **Tests:** which cases, at which level (unit, integration, e2e), and which existing tests change.
+5. **Risks and blast radius:** other callers, other platforms or apps that share the code,
+   migrations, permissions, translations, anything the ticket doesn't mention.
+6. **Assumptions:** every decision you're making that the ticket doesn't settle, one line each, so
+   the user can correct any of them by number.
+7. **Questions:** only what changes what gets built, each with the options and your recommendation.
+
+Ask the questions in one batch, with the plan. "No questions" is a valid result only when the
+assumptions list shows you looked. Don't guess on anything that changes what gets built, and write
+no code until the plan is approved.
 
 ## 3. Branch from the base branch
 
