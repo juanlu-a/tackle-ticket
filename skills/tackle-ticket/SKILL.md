@@ -74,6 +74,17 @@ git checkout <baseBranch> && git pull
 git checkout -b <branch>
 ```
 
+If uncommitted changes block the checkout or the pull, they belong to some other work: never
+discard them, and don't carry them into this branch. Stash them under a name that says where they
+came from, then tell the user the exact command to get them back:
+
+```bash
+git stash push -u -m "<current branch> WIP (stashed for <KEY>)"
+# restore later: git checkout <current branch> && git stash pop stash@{N}
+```
+
+Give the real `stash@{N}` from `git stash list`, and repeat the reminder in the final report.
+
 Respect any branching exception in the repo's conventions doc.
 
 ## 4. Build loop: iterate until it is the best solution
@@ -107,6 +118,10 @@ Give the user one line per iteration (what changed, check status), not a narrati
 
 Commit with the repo's convention (`commitConvention`), ending the message with `coAuthorLine`.
 Several logical commits are fine; don't commit failing checks.
+
+If a commit hook fails on files this change doesn't touch, follow the pre-existing-failure rule in
+tackle-review's Checks step: confirm it on the base branch, ask before `--no-verify`, and mention
+it in the PR body.
 
 ## 6. Create the ticket if there was none
 
@@ -160,6 +175,10 @@ acceptance criteria and the final diff, including what phase 2 changed.
   test can't assert. Skip what a test already asserts.
 - Include edge cases the ticket calls out, and one regression check on the nearest untouched
   behavior the change could break.
+- If a step starts from something the app generates (an email link, a redirect, a callback URL),
+  check which host it uses locally. If it points somewhere the local app doesn't answer, such as
+  `localhost:<port>` when the dev server runs on another host, say which setting builds it and
+  what URL to open instead.
 - No preamble, no test-plan template, no severity labels.
 
 ```

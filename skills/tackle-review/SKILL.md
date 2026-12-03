@@ -59,7 +59,7 @@ have run. If the cap is hit, list what remains instead of calling it clean.
 
 - **Model reviewers.** For each model in `reviewModels`, spawn a subagent with its `model` set to
   that model. Use the `ticket-reviewer` agent type when it exists (the Claude Code plugin ships
-  it, with read-only tools). Otherwise use a general-purpose subagent. Either way, the prompt is
+  it, with read-only tools, as `tackle-ticket:ticket-reviewer`). Otherwise use a general-purpose subagent. Either way, the prompt is
   [references/reviewer.md](references/reviewer.md) followed by the intent, the conventions excerpt
   and the diff. Never use a fork of yourself: a fork ignores the model override.
 - **Codex reviewer.** If `useCodex` is true, run it as a shell call in the same turn, exactly as
@@ -81,7 +81,12 @@ have run. If the cap is hit, list what remains instead of calling it clean.
 - Fix every `critical` and `major` finding. Apply `minor` and `nit` when cheap and safe; otherwise
   note them.
 - Update or add tests for anything the fixes change.
-- Loop back to 2a, re-reviewing **only the files you just touched**.
+- Decide whether another round runs:
+  - The round had a `critical` or `major` finding → loop back to 2a, re-reviewing **only the
+    files you just touched**.
+  - It had only `minor` and `nit` findings → the loop is done. Re-review only if one of the fixes
+    you applied changes behavior (not just a comment, a name or a test); a cosmetic fix doesn't
+    need another round.
 
 **Someone else's PR is report-only.** If the diff came from a PR whose head branch is not checked
 out, fix nothing: report, and offer to post the findings as PR comments.
@@ -90,6 +95,12 @@ out, fix nothing: report, and offer to post the findings as PR comments.
 
 Run `testCmds`, `lintCmd` and `typecheckCmd` and fix what they flag. If the repo has none of them,
 skip with a note.
+
+If a check fails only in files the diff doesn't touch, find out whether it is yours before
+anything else: run the same check on a clean checkout of `baseBranch`. If the base fails the same
+way, the failure is pre-existing (often local: a stale cache or a dependency mismatch, since CI is
+usually green). Don't fix it in this PR. If a commit hook blocks on it, **ask the user before
+committing with `--no-verify`**, and say so in the PR summary comment.
 
 ## 4. Finish
 
@@ -117,7 +128,8 @@ go to the PR):
    | nit | `api/billing/refund.ts:12` unused import | 1/4 | left as is |
    ```
 
-   Say which reviewers ran, and if Codex was dropped, why. If the cap was hit, the result line says
+   Say which reviewers ran, and if Codex was dropped, why. If a commit skipped hooks, say which
+   and why. If the cap was hit, the result line says
    so and the open findings are listed as `open`. If round 1 was already clean, post a one-line
    comment saying so.
 4. Hand back to `tackle-ticket` with the commit SHAs and the comment URL.
