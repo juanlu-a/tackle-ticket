@@ -1,7 +1,7 @@
 {
   "name": "tackle-ticket",
-  "version": "0.3.0",
-  "description": "End-to-end ticket workflow: fetch ticket -> plan -> branch -> code + tests -> multi-model review loop (Opus + Sonnet + Haiku + Codex) -> open PR. /tackle-review runs just the review loop on the current diff, with no ticket system. Generic and config-driven; run /tackle-setup once per repo. Bundles a caveman-derived terse mode to cut review output tokens.",
+  "version": "0.4.0",
+  "description": "Ticket-to-PR workflow with a multi-model review loop (Opus + Sonnet + Haiku + Codex). Skills: tackle-ticket (fetch -> plan -> branch -> code + tests -> review loop -> PR -> QA checklist), tackle-review (the review loop alone, on any diff), tackle-setup (per-repo config).",
   "author": {
     "name": "juanlu-a",
     "url": "https://github.com/juanlu-a"

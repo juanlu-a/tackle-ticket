@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "tackle-ticket",
-      "description": "End-to-end ticket workflow: fetch ticket → plan → branch → code + tests → multi-model review loop (Opus + Sonnet + Haiku + Codex) → open PR. /tackle-review runs just the review loop on any diff, with no ticket system. Config-driven via /tackle-setup; bundles a caveman-derived terse mode.",
+      "description": "Ticket-to-PR workflow with a multi-model review loop (Opus + Sonnet + Haiku + Codex). tackle-review runs the loop alone on any diff; tackle-setup configures a repo.",
       "author": {
         "name": "juanlu-a",
         "url": "https://github.com/juanlu-a"
