@@ -28,9 +28,6 @@ flowchart LR
 | [`tackle-review`](skills/tackle-review/SKILL.md) | Phase 2 on its own, on any diff: your branch, uncommitted work, your PR, or someone else's (report-only). No ticket system or config needed. |
 | [`tackle-setup`](skills/tackle-setup/SKILL.md) | Detects a repo's conventions once and writes `.claude/tackle-ticket.json`. |
 
-Built and used daily on a production monorepo (NestJS, Next.js, Expo) since September 2026. Every PR
-there goes through `tackle-review` before it opens.
-
 ## Why two phases
 
 **Phase 1 is about getting it right; phase 2 is about getting a second opinion.** Mixing them makes
@@ -176,8 +173,8 @@ are most likely to change:
 
 ## Cost and limits
 
-- **Cost scales with diff size × reviewers × rounds.** A typical ticket converges in 1 or 2 rounds,
-  and later rounds only see touched files. For a quick check on a small diff, set
+- **Cost scales with diff size × reviewers × rounds.** Later rounds only see the files
+  the previous round touched. For a quick check on a small diff, set
   `reviewModels` to `["sonnet"]` and keep Codex.
 - **It reviews; it doesn't replace review.** It catches bugs before a human sees the PR. Design
   calls still belong to a person.
