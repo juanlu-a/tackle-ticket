@@ -71,6 +71,9 @@ Right after approval, **ask whether to work in a git worktree**, so several tick
 parallel without stashing. One question, two options: worktree, or plain branch in the current
 checkout. Recommend the worktree when the working tree has uncommitted changes.
 
+Skip the question when a user or repo rule already decides it (for example a memory or conventions
+doc that says never to use worktrees): follow the rule and say so in one line.
+
 The branch name is `branchNaming`. Without a ticket yet, use `quickfixNaming` for now: step 6
 renames it once the ticket exists, which is free because nothing has been pushed.
 
