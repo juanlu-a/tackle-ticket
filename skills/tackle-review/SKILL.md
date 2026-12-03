@@ -52,8 +52,9 @@ kind of work. Pass the **relevant excerpt**, not the whole file.
 
 ## 2. Review loop
 
-Repeat until a round produces **no `critical` and no `major` findings**, or `reviewLoopCap` rounds
-have run. If the cap is hit, list what remains instead of calling it clean.
+Repeat until a round produces **no open `critical` and no open `major` findings** (fixed or
+declined, see 2c), or `reviewLoopCap` rounds have run. If the cap is hit, list what remains instead
+of calling it clean.
 
 ### 2a. Fan out, in one turn, in parallel
 
@@ -78,15 +79,24 @@ have run. If the cap is hit, list what remains instead of calling it clean.
 
 ### 2c. Apply
 
-- Fix every `critical` and `major` finding. Apply `minor` and `nit` when cheap and safe; otherwise
-  note them.
+- Fix every `critical` and `major` finding, unless you judge it not worth fixing. Then
+  **decline** it: give a one-line reason (out of scope, already handled at `file:line`, the cost
+  outweighs a narrow edge case), and report it as `declined` in the summary. Declining a
+  `critical` needs the user's OK. Don't decline to save effort.
+- Apply `minor` and `nit` when cheap and safe; otherwise note them.
 - Update or add tests for anything the fixes change.
 - Decide whether another round runs:
-  - The round had a `critical` or `major` finding → loop back to 2a, re-reviewing **only the
-    files you just touched**.
-  - It had only `minor` and `nit` findings → the loop is done. Re-review only if one of the fixes
-    you applied changes behavior (not just a comment, a name or a test); a cosmetic fix doesn't
-    need another round.
+  - Any `critical` or `major` was fixed → loop back to 2a.
+  - Only `minor` and `nit` findings, or every major was declined → the loop is done, with one
+    exception: if a fix you applied changes behavior (not just a comment, a name or a test), run
+    one more round on those files only.
+  - **One reviewer escalating:** if after round 2 only a single reviewer still raises majors, each
+    a narrower variant of the last (one retry, then a race during the retry), stop and ask the user
+    whether to fix, decline, or spend the remaining rounds on it.
+
+Re-review rounds focus on the files you just touched, but **give each reviewer the full PR diff as
+context**, plus one line on what earlier rounds settled. Shown only the touched files, a reviewer
+flags code as missing when it lives in an untouched file.
 
 **Someone else's PR is report-only.** If the diff came from a PR whose head branch is not checked
 out, fix nothing: report, and offer to post the findings as PR comments.
@@ -98,9 +108,17 @@ skip with a note.
 
 If a check fails only in files the diff doesn't touch, find out whether it is yours before
 anything else: run the same check on a clean checkout of `baseBranch`. If the base fails the same
-way, the failure is pre-existing (often local: a stale cache or a dependency mismatch, since CI is
-usually green). Don't fix it in this PR. If a commit hook blocks on it, **ask the user before
-committing with `--no-verify`**, and say so in the PR summary comment.
+way, the failure is pre-existing. Don't fix it in this PR. When CI is green on the same code, the
+cause is usually local; try these before anything else, re-running the check after each:
+
+- Incremental build state: delete `*.tsbuildinfo` files (and the build tool's cache, such as
+  `.turbo` or `node_modules/.cache`), then re-run without the cache (`--force` for turbo).
+- Built workspace packages that other packages import from `dist/`: rebuild them.
+- Dependencies: reinstall (`pnpm install`, `npm ci` and so on), and check that the runtime version
+  matches CI.
+
+If the failure persists and a commit hook blocks on it, **ask the user before committing with
+`--no-verify`**, and say so in the PR summary comment.
 
 ## 4. Finish
 
@@ -125,6 +143,7 @@ go to the PR):
    |---|---|---|---|
    | critical | `api/billing/refund.ts:88` refund can exceed captured amount | 3/4 | fixed in a1b2c3d |
    | major | `api/billing/refund.ts:41` no test for partial refund | 2/4 | fixed in a1b2c3d |
+   | major | `api/billing/refund.ts:63` retry may race a concurrent refund | 1/4 | declined: refunds are serialized by the queue (`queue.ts:20`) |
    | nit | `api/billing/refund.ts:12` unused import | 1/4 | left as is |
    ```
 

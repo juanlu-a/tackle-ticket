@@ -1,6 +1,6 @@
 {
   "name": "tackle-ticket",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Ticket-to-PR workflow with a multi-model review loop (Opus + Sonnet + Haiku + Codex). Skills: tackle-ticket (fetch -> plan -> branch -> code + tests -> review loop -> PR -> QA checklist), tackle-review (the review loop alone, on any diff), tackle-setup (per-repo config).",
   "author": {
     "name": "juanlu-a",
