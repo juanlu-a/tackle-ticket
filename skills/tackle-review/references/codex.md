@@ -7,11 +7,19 @@ sandbox mode, in the same turn as the model reviewers.
 ## The call
 
 Write the prompt to `<scratch>/codex-prompt.txt` with your file-writing tool, never with `echo`
-or an unquoted heredoc, then run:
+or an unquoted heredoc. Write this script to `<scratch>/codex-run.sh` the same way, then run
+`bash <scratch>/codex-run.sh` in the background and wait for its completion notice:
 
 ```bash
+set -m
 rm -f <scratch>/codex-review.txt
-perl -e 'alarm shift; exec @ARGV' 1800 {codexCmd} exec -c model_reasoning_effort=high -s read-only --skip-git-repo-check -o <scratch>/codex-review.txt - < <scratch>/codex-prompt.txt > <scratch>/codex-console.log 2>&1
+{codexCmd} exec -c model_reasoning_effort=high -s read-only --skip-git-repo-check -o <scratch>/codex-review.txt - < <scratch>/codex-prompt.txt > <scratch>/codex-console.log 2>&1 &
+pid=$!
+( sleep 1800; kill -TERM -- -$pid 2>/dev/null ) &
+watchdog=$!
+wait $pid; rc=$?
+kill -- -$watchdog 2>/dev/null
+echo "exit=$rc"
 ```
 
 The prompt file:
@@ -32,10 +40,12 @@ DIFF:
 - `-c model_reasoning_effort=high`: without it, `codex exec` can run with reasoning off, which
   makes for a shallower review. To pick the model too, put it in `codexCmd` (`codex -m <model>`),
   and check the console's `model:` line once: an old CLI ignores `-m` placed before `exec`.
-- `perl -e 'alarm shift; exec @ARGV' 1800`: a 30-minute deadline that works on macOS, which has no
-  `timeout`. At high effort a large diff can take longer than a 10-minute foreground limit, so run
-  the call in the background and wait for its completion notice. A first `npx` run also
-  downloads the package before it reviews.
+- **The 30-minute watchdog.** At high effort a large diff can take longer than a 10-minute
+  foreground limit, and a first `npx` run also downloads the package first, so the script runs in
+  the background with its own deadline. `set -m` gives Codex its own process group, so the
+  watchdog stops Codex and anything `npx` started, not just the launcher. macOS has no `timeout`,
+  and zsh can't do this in a script, so run it with `bash`. `{codexCmd}` is parsed by the shell, so
+  a value such as `CODEX_HOME=/path codex` works.
 - `<scratch>` is a temp directory (the session scratchpad if there is one).
 
 ## Traps, and why each line is there
@@ -52,8 +62,7 @@ DIFF:
 
 - If `codexCmd` starts with the bare command `codex` and it is not on PATH, skip Codex silently.
   The model reviewers still run.
-- Codex **failed** if it exits non-zero, hits the deadline (the shell reports `Alarm clock`, exit
-  142), the command is not found, or the `-o` file is
+- Codex **failed** if it exits non-zero, hits the deadline (the script prints `exit=143`), the command is not found, or the `-o` file is
   missing, empty, or has neither finding lines nor `NO FINDINGS`.
 - An `ERROR:` line on the console is **not** a failure by itself: Codex also logs non-fatal errors
   (for example an MCP server that didn't start) and still reviews.
