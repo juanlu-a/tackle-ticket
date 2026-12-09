@@ -55,8 +55,8 @@ exists actually shape it.
   them under Unanswered questions. Then output the plan, create no branch and write no code, and
   end the run.
 
-A change with nothing to ask that spans several areas is not a skip: send the brief and stop for
-the user to confirm before you plan. Gate 2, plan approval, is never skipped in an interactive run.
+In an interactive run where the user kept the decisions, a change with nothing to ask that spans
+several areas still stops after the brief, for the user to confirm before you plan. Gate 2, plan approval, is never skipped in an interactive run.
 
 ## 1. Understand the work
 
@@ -177,13 +177,15 @@ and the answers you used for unanswered questions, not the ticket text alone.
 ## 5. Branch from the base branch
 
 Right after the plan is approved, create the branch. Whether to use a **git worktree** (so several
-tickets can run in parallel without stashing) was asked in step 3. If it wasn't and the user
-delegated, pick the worktree when the working tree has uncommitted changes and the plain branch
-otherwise, and say which; if the user didn't delegate, ask now. One question, two options: worktree, or plain branch in the current
-checkout. Recommend the worktree when the working tree has uncommitted changes.
+tickets can run in parallel without stashing) was asked in step 3: one question, two options,
+worktree or plain branch in the current checkout, recommending the worktree when the working tree
+has uncommitted changes.
 
-Skip the question when a user or repo rule already decides it (for example a memory or conventions
-doc that says never to use worktrees): follow the rule and say so in one line.
+- **A user or repo rule decides it** (for example a memory or conventions doc that says never to
+  use worktrees): follow the rule and say so in one line. A rule always wins.
+- **The user delegated:** the choice is already in the approved plan's Unanswered questions
+  (worktree when the working tree has uncommitted changes, plain branch otherwise); apply it.
+- **Not asked yet otherwise:** ask now.
 
 The branch name is `branchNaming`. Without a ticket yet, use `quickfixNaming` for now: step 8
 renames it once the ticket exists, which is free because nothing has been pushed.
@@ -244,8 +246,8 @@ There is no fixed number of iterations: stop when an iteration improves nothing.
 - **Stuck:** if the same check fails three iterations in a row, or a fix keeps undoing an earlier
   one, stop and show the user what is going on. Don't thrash.
 - **Plan drift:** if the best solution turns out to differ from the approved plan in a way the user
-  would care about, stop, ask (step 3 style), update the plan and get it approved again before
-  switching.
+  would care about, stop, ask (step 3 style; if the user delegated, pick and note it under
+  Unanswered questions), update the plan and get it approved again before switching.
 
 Give the user one line per iteration (what changed, check status), not a narrative.
 
