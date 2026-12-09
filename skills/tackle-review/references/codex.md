@@ -8,7 +8,7 @@ sandbox mode, in the same turn as the model reviewers.
 
 ```bash
 rm -f <scratch>/codex-review.txt
-{codexCmd} exec -s read-only --skip-git-repo-check -o <scratch>/codex-review.txt "Review this diff. Report findings only — do NOT edit files. Terse: one finding per line as [severity] file:line — problem. Fix: change. Severity = critical|major|minor|nit; output NO FINDINGS if clean.
+{codexCmd} exec -c model_reasoning_effort=high -s read-only --skip-git-repo-check -o <scratch>/codex-review.txt "Review this diff. Report findings only — do NOT edit files. Terse: one finding per line as [severity] file:line — problem. Fix: change. Severity = critical|major|minor|nit; output NO FINDINGS if clean.
 
 INTENT: <ticket + acceptance criteria, or what the change should do>
 CONVENTIONS: <excerpt>
@@ -18,6 +18,8 @@ DIFF:
 
 - `{codexCmd}` is the config value (default `codex`). It can be a path or a full command, such as
   `npx -y @openai/codex@<version>` when the `codex` on PATH is too old for the account.
+- `-c model_reasoning_effort=high`: without it, `codex exec` can run with reasoning off, which
+  makes for a shallower review. To pick the model too, put it in `codexCmd` (`codex -m <model>`).
 - `<scratch>` is a temp directory (the session scratchpad if there is one).
 - Give the shell call a 10-minute timeout (600000 ms). A first `npx` run downloads the package
   before it reviews.
@@ -33,7 +35,7 @@ DIFF:
 
 ## Failure
 
-- If `codexCmd` is exactly `codex` and it is not on PATH, skip Codex silently. The model reviewers
+- If the first word of `codexCmd` is `codex` and it is not on PATH, skip Codex silently. The model reviewers
   still run.
 - Codex **failed** if it exits non-zero, times out, the command is not found, or the `-o` file is
   missing, empty, or has neither finding lines nor `NO FINDINGS`.
