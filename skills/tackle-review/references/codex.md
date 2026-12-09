@@ -15,11 +15,12 @@ set -m
 rm -f <scratch>/codex-review.txt
 {codexCmd} exec -c model_reasoning_effort=high -s read-only --skip-git-repo-check -o <scratch>/codex-review.txt - < <scratch>/codex-prompt.txt > <scratch>/codex-console.log 2>&1 &
 pid=$!
-( sleep 1800; kill -TERM -- -$pid 2>/dev/null ) &
+( sleep 1800; kill -TERM -- -$pid; sleep 10; kill -KILL -- -$pid ) 2>/dev/null &
 watchdog=$!
 wait $pid; rc=$?
 kill -- -$watchdog 2>/dev/null
 echo "exit=$rc"
+exit "$rc"
 ```
 
 The prompt file:
@@ -62,7 +63,8 @@ DIFF:
 
 - If `codexCmd` starts with the bare command `codex` and it is not on PATH, skip Codex silently.
   The model reviewers still run.
-- Codex **failed** if it exits non-zero, hits the deadline (the script prints `exit=143`), the command is not found, or the `-o` file is
+- Codex **failed** if it exits non-zero, hits the deadline (the script prints `exit=143`, or `exit=137` if Codex ignored the first stop
+  signal), the command is not found, or the `-o` file is
   missing, empty, or has neither finding lines nor `NO FINDINGS`.
 - An `ERROR:` line on the console is **not** a failure by itself: Codex also logs non-fatal errors
   (for example an MCP server that didn't start) and still reviews.
