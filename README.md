@@ -7,7 +7,10 @@ models review the open PR and the agent fixes what they find until they agree it
 ```mermaid
 flowchart LR
   subgraph R1 [Phase 1 · build]
-    A[Fetch ticket<br/>or description] --> B[Plan + ask]
+    A[Fetch ticket<br/>or description] --> A2[Investigate<br/>the code]
+    A2 --> Q[Brief + ask<br/>every question]
+    Q -- answers raise more --> Q
+    Q --> B[Plan +<br/>approval]
     B --> C[Branch<br/>or worktree]
     C --> D[Code + tests]
     D --> E[Checks +<br/>self-critique]
@@ -94,8 +97,10 @@ Fixed critical + major + minor. Round 2 on refund.ts, RefundModal.tsx: NO FINDIN
 
 ## Features
 
-- **Plans before it codes.** It reads the ticket and acceptance criteria, proposes a plan, asks about
-  unknowns, and writes nothing until you approve.
+- **Knows the code before it asks, asks before it plans.** It reads the ticket, then investigates
+  the code end to end (entry points, data flow, shared callers, similar features, tests, history),
+  briefs you on what it found, and asks every open question in rounds until nothing is left to
+  assume. Only then does it write a plan, and it writes no code until you approve it.
 - **No ticket? No problem.** Start from a sentence; the ticket is created from the finished work,
   after you OK the draft.
 - **A PR that explains its review.** Phase 2 pushes one commit per review round and comments a
