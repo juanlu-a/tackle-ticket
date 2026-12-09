@@ -59,6 +59,8 @@ Codex echoes the prompt there, so it always matches.
 
 - The config already has a `codexCmd` (for example `codex -m <model>`) → smoke-test it first, and
   keep it if it passes. If it fails, show the error and ask before replacing it.
+- A `codexCmd` that names a model passes only if the console's `model:` line shows that model too:
+  an old CLI ignores `-m` and answers `OK` from its default model.
 - `codex` is on PATH and passes → `"codexCmd": "codex"`.
 - `codex` is missing, or fails because it is too old (for example
   `ERROR: ... model is not supported when using Codex with a ChatGPT account`, typical of an
