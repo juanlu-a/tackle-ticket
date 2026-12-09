@@ -43,18 +43,20 @@ exists actually shape it.
 
 **Gate 1 is skipped in exactly three cases**, and when in doubt it isn't:
 
-- **Nothing to ask:** the change is small and the ticket and code settle every decision. The brief
-  then goes through each Part B category in one line, with what settles it (`file:line` or the
-  ticket), so the skip can be checked, and the plan follows in the same message. A larger change
-  with nothing open still stops after the brief, for the user to confirm before you plan.
-- **The user said not to ask** (in the request, at any point, or through a repo or memory rule).
-  What would have been questions goes into the plan's **Unanswered questions**, each with the
-  answer you're using.
+- **Nothing to ask:** the ticket and code settle every decision. The brief then goes through each
+  Part B category in one line, with what settles it (`file:line` or the ticket), so the skip can
+  be checked. For a change that touches one area, the plan follows in the same message.
+- **The user said not to ask, or delegated the decisions** (in the request, at any point, or
+  through a repo or memory rule; both are treated the same from here on). What would have been
+  questions goes into the plan's **Unanswered questions**, each with the answer you're using. That
+  covers every later question too: the investigation check-in, the worktree choice, anything the
+  plan surfaces.
 - **No one can answer** (a headless or scheduled run). Same as above: don't invent answers, list
   them under Unanswered questions. Then output the plan, create no branch and write no code, and
   end the run.
 
-Gate 2, plan approval, is never skipped in an interactive run.
+A change with nothing to ask that spans several areas is not a skip: send the brief and stop for
+the user to confirm before you plan. Gate 2, plan approval, is never skipped in an interactive run.
 
 ## 1. Understand the work
 
@@ -94,7 +96,8 @@ cross-app feature gets all of it; a copy fix gets the file, its callers and its 
 investigation is the cheapest place to find out the ticket is wrong, incomplete, or already done.
 If it keeps growing (many areas, a much larger change than the ticket suggests), brief the user
 early with what you have, ask whether to go deeper, and stop until they answer. In a headless run,
-go as deep as the plan needs and say how far you went in the brief.
+go as deep as the plan needs and say how far you went at the top of the plan. When the user
+delegated, decide yourself and note it under Unanswered questions.
 
 ## 3. Brief the user and ask every open question
 
@@ -163,7 +166,7 @@ section.
 7. **Assumptions:** only details that can't change what gets built, one line each, numbered so
    the user can correct one by number. When in doubt, it's a question, not an assumption: if
    writing the plan surfaces a decision that could change what gets built, go back to step 3 and
-   ask it.
+   ask it (or, when the user delegated or the run is headless, add it to Unanswered questions).
 8. **Unanswered questions** (only when the user delegated them or no one could answer): each
    question with the answer you're using and why, numbered, so the user can still overrule one.
 
@@ -175,8 +178,8 @@ and the answers you used for unanswered questions, not the ticket text alone.
 
 Right after the plan is approved, create the branch. Whether to use a **git worktree** (so several
 tickets can run in parallel without stashing) was asked in step 3. If it wasn't and the user
-delegated it, pick the plain branch unless the working tree has uncommitted changes; otherwise ask
-now. One question, two options: worktree, or plain branch in the current
+delegated, pick the worktree when the working tree has uncommitted changes and the plain branch
+otherwise, and say which; if the user didn't delegate, ask now. One question, two options: worktree, or plain branch in the current
 checkout. Recommend the worktree when the working tree has uncommitted changes.
 
 Skip the question when a user or repo rule already decides it (for example a memory or conventions
