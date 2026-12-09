@@ -50,13 +50,17 @@ Smoke-test the Codex reviewer with a 10-minute (600000 ms) timeout:
 
 ```bash
 rm -f <tmp>/codex-ok.txt
-<cmd> exec -s read-only --skip-git-repo-check -o <tmp>/codex-ok.txt "Reply with the single word OK." < /dev/null 2>&1
+<cmd> exec -c model_reasoning_effort=high -s read-only --skip-git-repo-check -o <tmp>/codex-ok.txt "Reply with the single word OK." < /dev/null 2>&1
 ```
 
 Keep `< /dev/null`: without it, `codex exec` waits on stdin and hangs. It **passes** only if it
 exits 0 and `<tmp>/codex-ok.txt`, trimmed, is exactly `OK`. Don't look for `OK` on the console:
 Codex echoes the prompt there, so it always matches.
 
+- The config already has a `codexCmd` (for example `codex -m <model>`) → smoke-test it first, and
+  keep it if it passes. If it fails, show the error and ask before replacing it.
+- A `codexCmd` that names a model passes only if the console's `model:` line shows that model too:
+  an old CLI ignores `-m` and answers `OK` from its default model.
 - `codex` is on PATH and passes → `"codexCmd": "codex"`.
 - `codex` is missing, or fails because it is too old (for example
   `ERROR: ... model is not supported when using Codex with a ChatGPT account`, typical of an

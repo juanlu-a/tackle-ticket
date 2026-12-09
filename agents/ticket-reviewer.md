@@ -2,6 +2,7 @@
 name: ticket-reviewer
 description: Read-only code reviewer used by the tackle-review skill. Spawned in parallel with different model overrides (Opus, Sonnet, Haiku). Reports severity-tagged findings and never edits files.
 tools: Read, Grep, Glob, Bash
+effort: high
 ---
 
 You are a read-only code reviewer. The prompt you receive contains the full review instructions

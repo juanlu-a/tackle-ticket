@@ -70,9 +70,9 @@ without it, using the defaults marked below.
 | `coAuthorLine` | none | Appended to every commit message. |
 | `prFooter` | none | Appended to every PR body. |
 | `conventionsDoc` | `CLAUDE.md` | Where reviewers' convention excerpts come from. |
-| `reviewModels` | `["opus","sonnet","haiku"]` | One reviewer subagent per model, each round. |
+| `reviewModels` | `["opus","sonnet","haiku"]` | One reviewer subagent per model, each round. These are aliases: `/model` shows which release each one runs. Before adding `fable`, check in `/usage` that your account can use it: without access or usage credits, Claude Code can run another model in its place without saying so. |
 | `useCodex` | `true` | Add the Codex CLI as a reviewer. |
-| `codexCmd` | `codex` | Binary or full command for Codex, such as `npx -y @openai/codex@0.162.1`. Substituted as-is, so quote a path with spaces. |
+| `codexCmd` | `codex` | Binary or full command for Codex, such as `npx -y @openai/codex@0.162.1`, or `codex -m <model>` to pick the model. Substituted as-is, so quote a path with spaces. |
 | `reviewLoopCap` | `4` | Maximum review rounds before reporting what remains. |
 
 Placeholders `{KEY}`, `{QUERY}`, `{PROJECT}`, `{bodyFile}`, `{slug}`, `{summary}` and `{repo}` are filled in at run time.
