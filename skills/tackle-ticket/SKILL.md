@@ -13,8 +13,8 @@ metadata:
 Take one piece of work from ticket (or description) to a reviewed PR, in two phases:
 
 - **Phase 1, build:** understand → investigate the code deeply → brief and ask every open question
-  → plan and approval → branch → iterate code, checks and self-critique
-  until the solution is the best you can make it → create the ticket if missing → open the PR.
+  → plan and approval → branch → iterate code, checks and self-critique until the solution is the
+  best you can make it → create the ticket if missing → open the PR.
 - **Phase 2, review:** multi-model review loop on the open PR → push fixes → comment a summary →
   manual-QA checklist.
 
@@ -30,19 +30,31 @@ and offer to detect the conventions for this one run as a fallback. `{KEY}`, `{s
 
 # Phase 1: build
 
-Phase 1 runs in gated stages, and each gate waits for the user:
+Phase 1 runs in stages with two user gates:
 
 ```
-understand → investigate deeply → brief + questions (repeat until no open questions) → plan → approval → code
+understand → investigate → [GATE 1: brief + questions, repeat while answers raise more]
+           → [GATE 2: plan approval] → branch → build loop → commit → ticket → PR
 ```
 
-Never merge two stages into one message. Questions asked alongside a finished plan get rubber-stamped
-because the decisions already look made; questions asked before the plan exists actually shape it.
+Don't put the questions and the plan in the same message. Questions asked alongside a finished plan
+get rubber-stamped because the decisions already look made; questions asked before the plan exists
+actually shape it.
+
+**Gate 1 is skipped only when nothing is left to ask:** the change is small and the ticket and code
+settle every decision, or the user (in the request, at any point, or through a repo or memory rule)
+said not to ask. Then send the brief and the plan together, with "No open questions: <why>" or the
+assumptions you're making in place of the questions. Gate 2, plan approval, is never skipped.
+
+**No one to answer** (a headless or scheduled run): don't invent answers. List the questions and
+your recommended answers as the plan's assumptions, and stop at gate 2.
 
 ## 1. Understand the work
 
 - A ticket key → fetch it with `ticketViewCmd`. Read the description, acceptance criteria,
-  comments, linked tickets and the parent epic if there is one.
+  comments, linked tickets and the parent epic if there is one. If `ticketViewCmd` doesn't return
+  comments or links, fetch them (for example `gh issue view <n> --comments`, or `ticketViewCmd` on
+  each linked key).
 - A description → look for an existing ticket with `ticketSearchCmd`, and confirm the match with the
   user if it is ambiguous. **If there is none, continue without one.** The description is the
   intent, and step 8 creates the ticket once the work is done.
@@ -51,7 +63,9 @@ because the decisions already look made; questions asked before the plan exists 
 ## 2. Investigate deeply
 
 Know the code before forming an opinion about the change. The goal is to be able to explain, without
-guessing, how the feature works today end to end. Cover at least:
+guessing, how the feature works today end to end. Investigation is never skipped. Items 1, 2, 3, 5
+and 7 apply to every change; 4 and 6 can be brief for a small, local change, and any item that
+doesn't apply (a greenfield feature has no history) gets one line saying so in the brief.
 
 1. **Entry points:** where the user (or a job, webhook, socket) reaches this behavior, every one of
    them, not just the first you find.
@@ -68,12 +82,16 @@ guessing, how the feature works today end to end. Cover at least:
 7. **Conventions:** the repo's docs (CLAUDE.md, CONTRIBUTING, design system, memory) that apply.
 
 Read the files, don't skim names. For a change that spans several areas, fan out read-only explore
-agents, one per area, and read the key files yourself afterwards. Take as long as this needs: the
+agents, one per area, and read the key files yourself afterwards. Depth follows the change: a
+cross-app feature gets all of it; a copy fix gets the file, its callers and its tests. The
 investigation is the cheapest place to find out the ticket is wrong, incomplete, or already done.
+If it keeps growing (many areas, a much larger change than the ticket suggests), brief the user
+early with what you have and ask whether to go deeper.
 
 ## 3. Brief the user and ask every open question
 
-Send one message with two parts, and **stop until the user answers**.
+Brief the user, then ask, then **stop until the user answers**. If nothing is left to ask, see
+the gate 1 rule above.
 
 **Part A, what I found** (short, `file:line` everywhere):
 
@@ -82,8 +100,9 @@ Send one message with two parts, and **stop until the user answers**.
 - Anything surprising: the ticket contradicts the code, part of it already exists, a dead path, a
   bug next door, a hidden coupling.
 
-**Part B, questions.** Ask everything you'd otherwise have to assume. Go through this list and ask
-about every item the ticket and the code don't settle:
+**Part B, questions.** The bar: ask about anything open that would change what gets built, and
+when in doubt, ask. Scan every category below; it is a checklist to scan, not a form to fill. Ask
+about each item the ticket and the code don't settle:
 
 - **Scope:** what's in and out, which platforms or apps, which roles or user types.
 - **Behavior:** the exact rule in each case the ticket doesn't spell out, including empty, error,
@@ -99,17 +118,20 @@ about every item the ticket and the code don't settle:
 
 Rules for the questions:
 
-- Each question gives the options and your recommendation with a one-line reason, so the user can
-  answer with a letter. Use the agent's question tool where it has one (several per call), otherwise
-  a numbered list.
+- Each question gives the options and your recommendation with a one-line reason. Send Part A as
+  text first, then the questions: with the agent's question tool where it has one (short option
+  labels, the reason in the option's description, as many calls as the round needs), otherwise as
+  a numbered list the user can answer by number and letter.
 - Prefer asking over assuming. A question the user answers in two seconds is cheaper than a wrong
   build. Skip only what the ticket or the code settles outright, and say so.
 - Answers often raise new questions. Ask a follow-up round until nothing open would change what gets
   built. Don't drip questions one by one: batch each round.
-- If the user says to skip the questions or "use your judgment", list your assumptions instead and
-  go on.
+- If the user says to skip the questions or "use your judgment", stop asking: what's still open
+  becomes the plan's remaining assumptions, and you go to step 4. Plan approval still applies.
+- Ask the worktree question from step 5 in the last round, unless a rule already decides it.
 - If the investigation shows the ticket shouldn't be built as written (already done, wrong premise,
-  much larger than it looks), say so here and let the user decide before planning.
+  much larger than it looks), say so here with the options (drop it, rescope it, split it, build it
+anyway) and let the user pick before planning.
 
 ## 4. Plan and get approval
 
@@ -128,15 +150,20 @@ section.
 5. **Tests:** which cases, at which level (unit, integration, e2e), and which existing tests change.
 6. **Risks and blast radius:** other callers, other platforms or apps that share the code,
    migrations, permissions, translations, anything the ticket doesn't mention.
-7. **Remaining assumptions:** anything still decided without the user, one line each, numbered so
-   the user can correct one by number.
+7. **Remaining assumptions:** only what the user delegated or what can't change the build in a way
+   they'd care about, one line each, numbered so the user can correct one by number. If writing
+   the plan surfaces a new decision that would change what gets built, go back to step 3 and ask
+   it; don't file it here.
 
 Write no code until the plan is approved. If the user changes the plan, update it and ask again.
+From here on, **the approved plan is the scope**: its decisions and acceptance criteria, not the
+ticket text alone.
 
 ## 5. Branch from the base branch
 
-Right after the plan is approved, **ask whether to work in a git worktree**, so several tickets can run in
-parallel without stashing. One question, two options: worktree, or plain branch in the current
+Right after the plan is approved, create the branch. Whether to use a **git worktree** (so several
+tickets can run in parallel without stashing) was asked in step 3's last round; if it wasn't,
+ask now. One question, two options: worktree, or plain branch in the current
 checkout. Recommend the worktree when the working tree has uncommitted changes.
 
 Skip the question when a user or repo rule already decides it (for example a memory or conventions
@@ -185,21 +212,24 @@ Implement, then iterate. Each iteration:
 2. **Checks.** Run `testCmds`, `lintCmd` and `typecheckCmd`. Fix what fails before anything else.
 3. **Self-critique.** With the checks green, read your own full diff (`git diff <baseBranch>`) as a
    skeptical reviewer would, against:
-   - **Acceptance criteria:** every item met, with the code or test that proves it.
+   - **Acceptance criteria:** every item in the approved plan met, with the code or test that
+     proves it.
+   - **Decisions:** every answer from step 3 honored.
    - **Edge cases:** empty, null, concurrent, permissions, the error path, the ones the ticket names.
    - **Simplicity:** is there a smaller or clearer way? Code that duplicates something the repo
      already has? Leftovers from an approach you abandoned?
    - **Fit:** does it follow the conventions and the patterns of the code around it?
-   - **Scope:** nothing the ticket didn't ask for.
+   - **Scope:** nothing the approved plan didn't include.
 4. **Decide.** If the critique found something worth changing, change it and iterate again. If it
-   found nothing, phase 1 is done.
+   found nothing, the build loop is done: go on to step 7.
 
 There is no fixed number of iterations: stop when an iteration improves nothing. Two guards:
 
 - **Stuck:** if the same check fails three iterations in a row, or a fix keeps undoing an earlier
   one, stop and show the user what is going on. Don't thrash.
 - **Plan drift:** if the best solution turns out to differ from the approved plan in a way the user
-  would care about, ask before switching.
+  would care about, stop, ask (step 3 style), update the plan and get it approved again before
+  switching.
 
 Give the user one line per iteration (what changed, check status), not a narrative.
 
@@ -243,7 +273,8 @@ Print the **PR URL** on its own line. Phase 1 is done.
 ## 10. Multi-model review on the open PR
 
 Run the **tackle-review** skill in **PR mode** on the PR just opened, passing the ticket key,
-summary and acceptance criteria as the intent. It fans out the reviewers, fixes critical and major
+summary, the approved plan's acceptance criteria and its Decisions list as the intent, so reviewers
+don't flag deliberate choices as bugs. It fans out the reviewers, fixes critical and major
 findings, re-reviews until a round is clean or the cap is hit, then pushes one commit per review
 round to the PR and posts a summary comment.
 

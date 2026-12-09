@@ -10,7 +10,7 @@ flowchart LR
     A[Fetch ticket<br/>or description] --> A2[Investigate<br/>the code]
     A2 --> Q[Brief + ask<br/>every question]
     Q -- answers raise more --> Q
-    Q --> B[Plan +<br/>approval]
+    Q -- nothing left open --> B[Plan +<br/>approval]
     B --> C[Branch<br/>or worktree]
     C --> D[Code + tests]
     D --> E[Checks +<br/>self-critique]
@@ -99,8 +99,9 @@ Fixed critical + major + minor. Round 2 on refund.ts, RefundModal.tsx: NO FINDIN
 
 - **Knows the code before it asks, asks before it plans.** It reads the ticket, then investigates
   the code end to end (entry points, data flow, shared callers, similar features, tests, history),
-  briefs you on what it found, and asks every open question in rounds until nothing is left to
-  assume. Only then does it write a plan, and it writes no code until you approve it.
+  briefs you on what it found, and asks every open question in rounds until nothing that changes
+  the build is left open (or you tell it to use its judgment, and it lists its assumptions). Only
+  then does it write a plan, and it writes no code until you approve it.
 - **No ticket? No problem.** Start from a sentence; the ticket is created from the finished work,
   after you OK the draft.
 - **A PR that explains its review.** Phase 2 pushes one commit per review round and comments a
