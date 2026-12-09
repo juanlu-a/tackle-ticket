@@ -19,10 +19,12 @@ DIFF:
 - `{codexCmd}` is the config value (default `codex`). It can be a path or a full command, such as
   `npx -y @openai/codex@<version>` when the `codex` on PATH is too old for the account.
 - `-c model_reasoning_effort=high`: without it, `codex exec` can run with reasoning off, which
-  makes for a shallower review. To pick the model too, put it in `codexCmd` (`codex -m <model>`).
+  makes for a shallower review. To pick the model too, put it in `codexCmd` (`codex -m <model>`),
+  and check the console's `model:` line once: an old CLI ignores `-m` placed before `exec`.
 - `<scratch>` is a temp directory (the session scratchpad if there is one).
-- Give the shell call a 10-minute timeout (600000 ms). A first `npx` run downloads the package
-  before it reviews.
+- Run the shell call in the background and wait for its completion notice, rather than in the
+  foreground with a timeout: at high effort, a large diff can take longer than the 10-minute
+  foreground limit, and a first `npx` run also downloads the package before it reviews.
 
 ## Traps, and why each line is there
 
@@ -35,8 +37,8 @@ DIFF:
 
 ## Failure
 
-- If the first word of `codexCmd` is `codex` and it is not on PATH, skip Codex silently. The model reviewers
-  still run.
+- If `codexCmd` starts with the bare command `codex` and it is not on PATH, skip Codex silently.
+  The model reviewers still run.
 - Codex **failed** if it exits non-zero, times out, the command is not found, or the `-o` file is
   missing, empty, or has neither finding lines nor `NO FINDINGS`.
 - An `ERROR:` line on the console is **not** a failure by itself: Codex also logs non-fatal errors

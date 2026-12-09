@@ -173,7 +173,7 @@ are most likely to change:
 
 | Key | Default | |
 |---|---|---|
-| `reviewModels` | `["opus","sonnet","haiku"]` | Drop `opus` to cut cost, or add a model. |
+| `reviewModels` | `["opus","sonnet","haiku"]` | Drop `opus` to cut cost, or add a model (read the config reference before adding `fable`). |
 | `useCodex` / `codexCmd` | `true` / `codex` | Turn the Codex reviewer off, or point it at a pinned CLI. |
 | `reviewLoopCap` | `4` | Maximum review rounds. |
 | `worktreeDir` | `../{repo}-worktrees` | Where opt-in worktrees go. |

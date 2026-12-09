@@ -61,8 +61,10 @@ of calling it clean.
 ### 2a. Fan out, in one turn, in parallel
 
 - **Model reviewers.** For each model in `reviewModels`, spawn a subagent with its `model` set to
-  that model. Use the `ticket-reviewer` agent type when it exists (the Claude Code plugin ships
-  it, with read-only tools, as `tackle-ticket:ticket-reviewer`). Otherwise use a general-purpose subagent. Either way, the prompt is
+  that model and its `effort` set to `high` (a subagent otherwise inherits the session's effort,
+  often `medium`). Use the `ticket-reviewer` agent type when it exists (the Claude Code plugin
+  ships it, with read-only tools and high effort, as `tackle-ticket:ticket-reviewer`). Otherwise
+  use a general-purpose subagent. Either way, the prompt is
   [references/reviewer.md](references/reviewer.md) followed by the intent, the conventions excerpt
   and the diff. Never use a fork of yourself: a fork ignores the model override.
 - **Codex reviewer.** If `useCodex` is true, run it as a shell call in the same turn, exactly as
