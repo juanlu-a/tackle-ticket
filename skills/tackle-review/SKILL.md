@@ -39,7 +39,8 @@ branch, and lint/typecheck detected from `package.json` scripts (or skipped, say
 
 **The intent.** Reviewers are much weaker without it. Take the first that exists:
 
-1. The ticket and its acceptance criteria, when `tackle-ticket` called this skill.
+1. When `tackle-ticket` called this skill: the approved plan it passes (acceptance criteria,
+   decisions, assumptions), which takes precedence over the raw ticket text.
 2. A sentence in the user's request describing what the change should do.
 3. The PR body (`gh pr view <n> --json title,body`) when reviewing a PR.
 4. The commit messages on the branch (`git log <base>..HEAD`). These often carry the *why*.

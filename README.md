@@ -11,6 +11,7 @@ flowchart LR
     A2 --> Q[Brief + ask<br/>every question]
     Q -- answers raise more --> Q
     Q -- nothing left open --> B[Plan +<br/>approval]
+    A2 -. nothing to ask, or<br/>told not to ask .-> B
     B --> C[Branch<br/>or worktree]
     C --> D[Code + tests]
     D --> E[Checks +<br/>self-critique]
