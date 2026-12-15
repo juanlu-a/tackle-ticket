@@ -33,9 +33,13 @@ else:**
 
 1. Read the progress file. Then re-read this SKILL.md from the step it names to the end, and
    `.claude/tackle-ticket.json`.
-2. Go to its `Path` and check that its `Branch` is checked out there. If it isn't, switch to it
-   (step 5 says what to do with uncommitted changes); if the branch or the path is gone, ask the
-   user.
+2. Go to its `Path` and check that its `Branch` is checked out there. Before step 5 the branch is
+   `none yet`, and there is nothing to check.
+   - Not there → look at the current branch and `git worktree list` first: step 5 or 8 may have
+     created or renamed the branch just before the interruption. If so, correct the file.
+   - Another branch is checked out → if there are uncommitted changes, stash them by name as in
+     step 5, even if git would let you switch with them. Then switch.
+   - The branch or the path is gone → ask the user.
 3. Compare the file with `git status`, `git log` and the PR on that branch. They win where they
    disagree: `Next` may already be done, so check before repeating anything that creates or
    publishes something (a ticket, a push, a PR, a comment).
@@ -46,13 +50,14 @@ else:**
 ticket. The main checkout is the first path in `git worktree list`, so the place is the same from
 any worktree. If `<slug>.md` already exists for different work, add a suffix (`<slug>-2.md`).
 
-**Never commit it.** Before writing the first one, run `git check-ignore -q` on its path from the
-main checkout. If it isn't ignored, append `.claude/tackle/` to the file that
-`git rev-parse --git-path info/exclude` prints, which is local to this clone, and check again. If
-it still isn't ignored, tell the user.
+**Never commit it.** Before writing the first one, and from the root of the main checkout, run
+`git check-ignore -q .claude/tackle/<file>`. If it isn't ignored, append `.claude/tackle/` to the
+file that `git rev-parse --git-path info/exclude` prints (create it if missing; it is local to this
+clone) and check again. If it still isn't ignored, don't write the file: tell the user this run has
+no progress file, and go on without it.
 
-**When to update it:** at the end of steps 1 to 11, as soon as the user answers a question or
-approves the plan, after each build iteration, and during the review as tackle-review describes.
+**When to update it:** at the end of steps 1 to 11, when you ask the user something, as soon as they
+answer or approve the plan, after each build iteration, and during the review as tackle-review describes.
 Rewrite it so it shows the current state; it is not a log. When an approved plan changes, set it
 back to draft until the user approves it again. Plan mode can block writing: update the file before
 entering it, with the path of the plan file if there is one, and again as soon as it ends.
@@ -62,13 +67,13 @@ entering it, with the path of the plan file if there is one, and again as soon a
 ```markdown
 # <KEY>: <summary>
 Request: <what the user asked for, in one line>
-Step: <number and name> · Branch: <branch> · Path: <checkout or worktree> · PR: <url or none>
+Step: <number and name> · Branch: <branch, or none yet> · Path: <checkout or worktree> · PR: <url or none>
 Next: <the one next action>
 
 ## Findings
 <what the investigation found, with file:line>
 ## Answers
-<each question with the user's answer, or the answer you used because they delegated it>
+<each question: open, the user's answer, or the answer you used because they delegated it>
 ## Plan (<draft | approved by the user>)
 <the full plan>
 ## Build
@@ -77,6 +82,8 @@ Next: <the one next action>
 <per round: which reviewers ran or why one was dropped, each finding with who raised it and its
 status (open, fixed in <sha>, declined and why); then whether the fixes are pushed and the URL of
 the summary comment>
+## QA checklist
+<from step 11>
 ## Remember for the user
 <stashes to restore, anything the final message must mention>
 ```
@@ -129,7 +136,12 @@ several areas still stops after the brief, for the user to confirm before you pl
     described above.
   - Found one, but the user asked for the ticket as if it were new → say what it contains and ask
     whether to resume or start over. Never reuse an old plan approval without asking.
-  - The user wants to start over → replace it.
+  - The user wants to start over → first tell them what the old run left (branch, worktree, PR,
+    stashes) and ask whether to reuse that branch or use a new name. Delete none of it unasked.
+    Then replace the file, carrying over any stash still to restore.
+  - No one can answer (a headless run) → don't resume past plan approval and don't overwrite an
+    interactive run's state. If the file has a draft plan and no branch, refresh the plan and output
+    it; otherwise report what the file contains and end the run.
   - Its PR is already merged or closed → say so, and ask whether to close that run (step 12) or
     start fresh.
 - A ticket key → fetch it with `ticketViewCmd`. Read the description, acceptance criteria,
@@ -137,8 +149,9 @@ several areas still stops after the brief, for the user to confirm before you pl
   comments or links, fetch them (for example `gh issue view <n> --comments`, or `ticketViewCmd` on
   each linked key).
 - A description → look for an existing ticket with `ticketSearchCmd`, and confirm the match with the
-  user if it is ambiguous. **If there is none, continue without one.** The description is the
-  intent, and step 8 creates the ticket once the work is done.
+  user if it is ambiguous. If you find one, look for that key's progress file as above before
+  writing one. **If there is no ticket, continue without one.** The description is the intent, and
+  step 8 creates the ticket once the work is done.
 - If the ticket CLI fails on auth, stop and tell the user how to log in. Don't work around it.
 
 ## 2. Investigate deeply
@@ -347,7 +360,7 @@ configured, skip it too: say so, leave the progress file under its slug name, ke
    and read the new key from the output.
 4. Right away, rename the progress file to `<KEY>.md` and put the key in it.
 5. Rename the branch to `branchNaming` with the new key: `git branch -m <new-name>`. In a worktree,
-   the folder keeps its old name; say so.
+   the folder keeps its old name; say so. Update `Branch` in the progress file right away.
 6. Mention the key in the commit messages only if the repo's convention requires it there, by
    amending (`git commit --amend`), since nothing is pushed yet.
 
@@ -378,8 +391,8 @@ push. It does this as part of its own steps.
 
 ## 11. Manual-QA checklist
 
-Write this checklist now; step 12 sends it. It has the PR URL again, then a short list of what a
-human still needs to click through. Automated tests cover the rest.
+Write this checklist into the progress file now; step 12 sends it. It has the PR URL again, then a
+short list of what a human still needs to click through. Automated tests cover the rest.
 
 Format: how to run the app (commands, the exact route or URL, and the worktree path if one was
 used), then a numbered list. Each item is one action and one expected result, drawn from the
@@ -411,12 +424,13 @@ In this order:
 
 1. **Work log.** If the user's or the repo's rules keep one (a work-log skill, a memory file, a
    conventions doc that asks for an entry), write that entry now, using the progress file as the
-   source. The two do different jobs: the progress file is the state of one unfinished run, the
+   source. If this run's entry is already there (a resumed run), update it instead. The two do different jobs: the progress file is the state of one unfinished run, the
    work log is the lasting record of finished ones. Never skip the log because the file existed.
-2. **Add what is under "Remember for the user"** to the final message.
+2. **Compose the final message:** the PR URL, the checklist, and what is under "Remember for the
+   user".
 3. **Delete the progress file**, only this run's: other files in `.claude/tackle/` belong to other
    runs.
-4. **Send the final message:** the PR URL, the checklist and those reminders.
+4. **Send the final message.**
 
 Keep the file, and tell the user where it is, if the run ends any other way: stopped by the user,
 blocked, a headless run waiting for plan approval, or a review that hit its cap with critical or

@@ -104,9 +104,9 @@ Fixed critical + major + minor. Round 2 on refund.ts, RefundModal.tsx: NO FINDIN
   the build is left open. If you tell it to use its judgment, it lists the answers it chose so you
   can overrule any. Only then does it write a plan, and it writes no code until you approve it.
 - **Survives a compaction.** Each run keeps its state (findings, your answers, the approved plan,
-  review rounds) in `.claude/tackle/<KEY>.md`, which is never committed. After a context compaction or in a new
-  session the agent reads it and continues. When the run finishes, it writes your work log, if you
-  keep one, and deletes the file.
+  review rounds) in `.claude/tackle/<KEY>.md`, which is never committed. After a context
+  compaction or in a new session the agent reads it and continues. When the run finishes, it
+  writes your work log, if you keep one, and deletes the file.
 - **No ticket? No problem.** Start from a sentence; the ticket is created from the finished work,
   after you OK the draft.
 - **A PR that explains its review.** Phase 2 pushes one commit per review round and comments a
