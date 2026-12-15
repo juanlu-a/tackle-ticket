@@ -275,8 +275,9 @@ has uncommitted changes.
 The branch name is `branchNaming`. Without a ticket yet, use `quickfixNaming` for now: step 8
 renames it once the ticket exists, which is free because nothing has been pushed.
 
-If step 1 settled on reusing an earlier run's branch, don't create one: go to its worktree, or run
-`git checkout <branch>` without `-b`.
+If step 1 settled on reusing an earlier run's branch, don't create one: go to its worktree, or stash
+any uncommitted changes as below and run `git checkout <branch>` without `-b`. If that branch
+already has an open PR, step 9 pushes to it and updates its body instead of creating another.
 
 **Worktree:**
 
@@ -305,7 +306,8 @@ git stash push -u -m "<current branch> WIP (stashed for <KEY>)"
 # restore later: git checkout <current branch> && git stash pop stash@{N}
 ```
 
-Give the real `stash@{N}` from `git stash list`, and repeat the reminder in the final report.
+Give the real `stash@{N}` from `git stash list`, and repeat the reminder in the final report. The
+number changes when other stashes are added or dropped, so look it up again by its name each time.
 
 Respect any branching exception in the repo's conventions doc.
 
