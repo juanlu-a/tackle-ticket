@@ -22,6 +22,53 @@ Phase 1 is about getting the solution right. Phase 2 is independent eyes on the 
 them apart means the reviewers see a finished, green PR instead of a moving target, and the PR
 history shows what the review changed.
 
+## Progress file: survive a compaction or a new session
+
+A run is long, and a compaction keeps only a summary of the conversation. Keep the state of the
+run in a file, and trust the file over your memory of the conversation.
+
+**After a compaction, or whenever you are unsure where the run is, read the progress file before
+doing anything else**, then continue from its `Next` line.
+
+- **Where:** `<main checkout>/.claude/tackle/<KEY>.md`, or `<slug>.md` while there is no ticket.
+  The main checkout is the first path in `git worktree list`, so the file is in the same place
+  whether or not the run uses a worktree.
+- **Never commit it.** Before writing the first one, run `git check-ignore -q` on its path from the
+  main checkout. If it isn't ignored, append `.claude/tackle/` to the file that
+  `git rev-parse --git-path info/exclude` prints. That is local to this clone and changes nothing
+  in the repo.
+- **When to update it:** at the end of every step below, as soon as the user answers a question or
+  approves the plan, after each build iteration, and after each review round. Rewrite the file so
+  it shows the current state; it is not a log. If a read-only mode such as plan mode blocks
+  writing, write it as soon as that ends.
+- **No secrets:** no tokens, keys or personal data, even if the ticket has them.
+
+```markdown
+# <KEY>: <summary>
+Step: <number and name> · Branch: <branch> · Path: <checkout or worktree> · PR: <url or none>
+Next: <the one next action>
+
+## Findings
+<what the investigation found, with file:line>
+## Answers
+<each question, the user's answer, or the answer you used and that they delegated it>
+## Plan (<draft | approved by the user>)
+<the full plan>
+## Build
+<what is done, what is left, check status, approaches tried and dropped>
+## Review
+<round, which reviewers ran, each finding and whether it is fixed, declined (why) or open>
+## Remember for the user
+<stashes to restore, anything the final report must mention>
+```
+
+**Resuming:** if step 1 finds a progress file for this ticket, read it, then check it against
+`git status`, `git log` and the PR, which win where they disagree. Tell the user in one line where
+you are picking up, and don't repeat questions they already answered. Only a plan marked approved
+by the user counts as approved.
+
+**Finishing:** step 12 deletes it. A run that stops early keeps it.
+
 ## Config
 
 Load `.claude/tackle-ticket.json`. If it does not exist, tell the user to run `tackle-setup` first,
@@ -60,6 +107,8 @@ several areas still stops after the brief, for the user to confirm before you pl
 
 ## 1. Understand the work
 
+- **First, look for a progress file** for this ticket in `.claude/tackle/` (see above). If there is
+  one, resume from it instead of starting over.
 - A ticket key → fetch it with `ticketViewCmd`. Read the description, acceptance criteria,
   comments, linked tickets and the parent epic if there is one. If `ticketViewCmd` doesn't return
   comments or links, fetch them (for example `gh issue view <n> --comments`, or `ticketViewCmd` on
@@ -274,7 +323,8 @@ in the PR body instead.
    and read the new key from the output.
 4. Rename the branch to `branchNaming` with the new key: `git branch -m <new-name>`. In a worktree,
    the folder keeps its old name; say so.
-5. Mention the key in the commit messages only if the repo's convention requires it there, by
+5. Rename the progress file to `<KEY>.md` and update its title and branch.
+6. Mention the key in the commit messages only if the repo's convention requires it there, by
    amending (`git commit --amend`), since nothing is pushed yet.
 
 ## 9. Open the PR
@@ -296,6 +346,8 @@ the intent, so reviewers don't flag deliberate choices as bugs. A review fix tha
 the approved plan is not applied: decline it, or ask the user, who may change the plan. It fans out the reviewers, fixes critical and major
 findings, re-reviews until a round is clean or the cap is hit, then pushes one commit per review
 round to the PR and posts a summary comment.
+
+Pass the progress file's path too, so each round's result is recorded there.
 
 If the review changes behavior, re-run `testCmds`, `lintCmd` and `typecheckCmd` before its final
 push. It does this as part of its own steps.
@@ -329,10 +381,26 @@ Run: pnpm dev  (from ../shop-worktrees/SHOP-512-saved-carts) → http://localhos
 4. Check out a saved cart → order total matches the cart total.
 ```
 
+## 12. Close the run
+
+Do this before sending the final message with the PR URL and the checklist:
+
+1. **Work log.** If the user's or the repo's rules keep one (a work-log skill, a memory file, a
+   conventions doc that asks for an entry), write that entry now, using the progress file as the
+   source. The two do different jobs: the progress file is the state of one unfinished run, the
+   work log is the lasting record of finished ones. Never skip the log because the file existed.
+2. **Delete the progress file**, only this run's: other files in `.claude/tackle/` belong to other
+   runs. Carry what is under "Remember for the user" into the final message first.
+
+Keep the file, and tell the user where it is, if the run ends any other way: stopped by the user,
+blocked, a headless run waiting for plan approval, or a review that hit its cap with critical or
+major findings still open.
+
 ## Example prompts
 
 - "tackle SHOP-512"
 - "Take GitHub issue #45 to a PR."
+- "Continue SHOP-512 where we left off."
 - "Tackle this: saved carts should survive logout. There's no ticket yet."
 
 A good run ends with a ticket, a PR that went green in phase 1 and through a clean review round in
