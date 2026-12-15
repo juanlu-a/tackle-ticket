@@ -98,6 +98,16 @@ of calling it clean.
     a narrower variant of the last (one retry, then a race during the retry), stop and ask the user
     whether to fix, decline, or spend the remaining rounds on it.
 
+**Progress file.** If `tackle-ticket` passed one, keep its Review section current:
+
+- Right after 2b, before fixing anything: the round number, which reviewers ran (and why one was
+  dropped), and every finding as `open`, with who raised it.
+- As you go: each finding as fixed (with the commit once there is one) or declined, with the reason.
+- In step 4: when the fixes are pushed, and the URL of the summary comment once posted.
+
+After a compaction, read it before continuing, so the round count, the declined findings and the
+half-applied fixes aren't lost.
+
 Re-review rounds focus on the files you just touched, but **give each reviewer the full PR diff as
 context**, plus one line on what earlier rounds settled. Shown only the touched files, a reviewer
 flags code as missing when it lives in an untouched file.
