@@ -1,6 +1,6 @@
 ---
 name: tackle-ticket
-description: Takes a ticket from key to reviewed pull request in two phases. Phase 1 builds - fetch the ticket (Jira or GitHub Issues), investigate the code deeply, brief the user and ask every open question, plan and get approval, branch, then iterate code, tests and self-critique until it is the best solution it can find, create the ticket if there was none, and open the PR. Phase 2 reviews - run the tackle-review multi-model loop on the open PR, push the fixes, comment a summary, and end with a manual-QA checklist. Resumes an interrupted run from its progress file. Use when asked to tackle, take, pick up or implement a ticket or issue end to end ("tackle PROJ-123", "take issue #45 to a PR"), to continue one ("continue PROJ-123"), or to build something from a description that has no ticket yet.
+description: 'Takes a ticket from key to reviewed pull request in two phases. Phase 1 builds - fetch the ticket (Jira or GitHub Issues), investigate the code deeply, brief the user and ask every open question, plan and get approval, branch, then iterate code, tests and self-critique until it is the best solution it can find, create the ticket if there was none, and open the PR. Phase 2 reviews - run the tackle-review multi-model loop on the open PR, push the fixes, comment a summary, and end with a manual-QA checklist. Resumes an interrupted run from its progress file. Use when asked to tackle, take, pick up or implement a ticket or issue end to end ("tackle PROJ-123", "take issue #45 to a PR"), to continue one ("continue PROJ-123"), or to build something from a description that has no ticket yet.'
 license: MIT
 compatibility: Claude Code. Install together with tackle-review (phase 2) and tackle-setup (per-repo config). Needs git, gh, and a ticket CLI (acli or jira for Jira, gh for GitHub Issues). Codex CLI optional.
 metadata:
@@ -54,7 +54,7 @@ any worktree. If `<slug>.md` already exists for different work, add a suffix (`<
 `git check-ignore -q .claude/tackle/<file>`. If it isn't ignored, append `.claude/tackle/` to the
 file that `git rev-parse --git-path info/exclude` prints (create it if missing; it is local to this
 clone) and check again. If it still isn't ignored, don't write the file: tell the user this run has
-no progress file, and go on without it.
+no progress file, and go on without it, ignoring every later instruction to update or pass it.
 
 **When to update it:** at the end of steps 1 to 11, when you ask the user something, as soon as they
 answer or approve the plan, after each build iteration, and during the review as tackle-review describes.
@@ -130,7 +130,7 @@ several areas still stops after the brief, for the user to confirm before you pl
 ## 1. Understand the work
 
 - **First, look for a progress file** in `<main checkout>/.claude/tackle/`. With a key, that is
-  `<KEY>.md`. Without one, compare the `Request`, title and branch of the files there with what the
+  `<KEY>.md`. Without a key, or if that file doesn't exist, compare the `Request`, title and branch of the files there with what the
   user asked, and confirm with them if one looks like the same work.
   - Found one, and the user asked to continue or this is the same conversation → resume from it, as
     described above.
@@ -142,7 +142,7 @@ several areas still stops after the brief, for the user to confirm before you pl
   - No one can answer (a headless run) → don't resume past plan approval and don't overwrite an
     interactive run's state. If the file has a draft plan and no branch, refresh the plan and output
     it; otherwise report what the file contains and end the run.
-  - Its PR is already merged or closed → say so, and ask whether to close that run (step 12) or
+  - Its PR is already merged or closed → say so, and ask whether to close that run (steps 11 and 12) or
     start fresh.
 - A ticket key → fetch it with `ticketViewCmd`. Read the description, acceptance criteria,
   comments, linked tickets and the parent epic if there is one. If `ticketViewCmd` doesn't return
@@ -274,6 +274,9 @@ has uncommitted changes.
 
 The branch name is `branchNaming`. Without a ticket yet, use `quickfixNaming` for now: step 8
 renames it once the ticket exists, which is free because nothing has been pushed.
+
+If step 1 settled on reusing an earlier run's branch, don't create one: go to its worktree, or run
+`git checkout <branch>` without `-b`.
 
 **Worktree:**
 
